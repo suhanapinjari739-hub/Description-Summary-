@@ -1,0 +1,10 @@
+﻿Order,Warehouse,Quantity x unit price (Rs),Status
+1001,Chennai,100 x 12,Shipped
+1002,Pune,500 x 2,Shipped
+1003,Chennai,40 x 85,Pending
+1004,Madurai,60 x 12,Cancelled
+1005,Pune,25 x 85,Shipped
+1006,Chennai,300 x 2,Shipped
+1007,Madurai,10 x 85,Pending
+1008,Pune,80 x 12,Shipped
+1009,Chennai,200 x 2,Pending
