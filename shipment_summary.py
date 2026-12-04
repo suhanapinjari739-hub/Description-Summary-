@@ -1,155 +1,114 @@
 import csv
 
-
-# Step 1: Read orders from the CSV file.
-def read_orders(filename):
-    orders = []
-
-    with open(filename, "r", newline="", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-
-        # This checks whether the CSV file has column headings.
-        if reader.fieldnames is None:
-            raise ValueError("The CSV file is empty or has no headings.")
-
-        # This cleans the column names.
-        reader.fieldnames = [
-            name.strip().lower() for name in reader.fieldnames
-        ]
-
-        # This reads each order from the CSV file.
-        for row in reader:
-            order = {
-                key.strip().lower(): value.strip()
-                for key, value in row.items()
-                if key is not None and value is not None
-            }
-
-            # This checks whether all required columns are available.
-            required_columns = [
-                "order_id", "warehouse", "item",
-                "quantity", "unit_price", "status"
-            ]
-
-            for column in required_columns:
-                if column not in order:
-                    raise ValueError(
-                        f"Missing column '{column}' in orders.csv. "
-                        f"Found columns: {list(order.keys())}"
-                    )
-
-            orders.append(order)
-
-    return orders
-
-
-# Step 2: Calculate revenue and count orders by warehouse.
-def calculate_summary(orders):
+# Step 1: Read the CSV file and calculate warehouse-wise results
+def analyze_orders(filename):
     shipped_revenue = {}
     pending_orders = {}
-    cancelled_count = 0
+    cancelled_orders = 0
 
-    # This processes every order.
-    for order in orders:
-        warehouse = order["warehouse"]
-        status = order["status"].strip().capitalize()
+    # Read orders from the CSV file
+    with open(filename, mode="r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
 
-        # This creates an entry for each warehouse.
-        shipped_revenue.setdefault(warehouse, 0)
-        pending_orders.setdefault(warehouse, 0)
+        # Process each order in the file
+        for row in reader:
+            warehouse = row["warehouse"]
+            status = row["status"].strip().capitalize()
 
-        # This calculates revenue only for shipped orders.
-        if status == "Shipped":
-            quantity = int(order["quantity"])
-            unit_price = float(order["unit_price"])
+            # Create dictionary entries for each warehouse
+            if warehouse not in shipped_revenue:
+                shipped_revenue[warehouse] = 0.0
+                pending_orders[warehouse] = 0
 
-            shipped_revenue[warehouse] += quantity * unit_price
+            # Calculate revenue only for shipped orders
+            if status == "Shipped":
+                quantity = int(row["quantity"])
+                unit_price = float(row["unit_price"])
+                shipped_revenue[warehouse] += quantity * unit_price
 
-        # This counts pending orders.
-        elif status == "Pending":
-            pending_orders[warehouse] += 1
+            # Count pending orders warehouse-wise
+            elif status == "Pending":
+                pending_orders[warehouse] += 1
 
-        # This counts cancelled orders.
-        elif status == "Cancelled":
-            cancelled_count += 1
+            # Count cancelled orders
+            elif status == "Cancelled":
+                cancelled_orders += 1
 
-    return shipped_revenue, pending_orders, cancelled_count
+    return shipped_revenue, pending_orders, cancelled_orders
 
 
-# Step 3: Find the warehouse with the most pending orders.
+# Step 2: Find the warehouse with the most pending orders
 def find_most_pending(pending_orders):
     if not pending_orders:
         return "None", 0
 
-    warehouse = min(
+    warehouse = max(
         pending_orders,
-        key=lambda name: (-pending_orders[name], name)
+        key=pending_orders.get
     )
 
     return warehouse, pending_orders[warehouse]
 
 
-# Step 4: Calculate total shipped revenue.
-def calculate_total(shipped_revenue):
-    return sum(shipped_revenue.values())
+# Step 3: Generate the summary lines
+def generate_summary(shipped_revenue, pending_orders, cancelled_orders):
+    lines = []
 
+    # Add the shipped revenue heading
+    lines.append("Shipped revenue by warehouse:")
 
-# Step 5: Create the summary report.
-def create_summary(shipped_revenue, pending_orders, cancelled_count):
-    lines = ["Shipped revenue by warehouse:"]
-
-    # This displays revenue in alphabetical order.
+    # Add revenue in alphabetical order by warehouse
     for warehouse in sorted(shipped_revenue):
-        lines.append(
-            f"{warehouse}: Rs {shipped_revenue[warehouse]:g}"
-        )
+        revenue = shipped_revenue[warehouse]
+        lines.append(f"{warehouse}: Rs {revenue:.2f}")
 
-    # This finds the warehouse with the most pending orders.
+    # Add the total number of cancelled orders
+    lines.append(f"Orders cancelled: {cancelled_orders}")
+
+    # Find and display the warehouse with the most pending orders
     warehouse, count = find_most_pending(pending_orders)
-
-    lines.append(f"Orders cancelled: {cancelled_count}")
-
     lines.append(
         f"Warehouse with most pending orders: {warehouse} ({count})"
     )
 
-    # This adds the total shipped revenue.
-    lines.append(
-        f"Total shipped revenue: Rs {calculate_total(shipped_revenue):g}"
-    )
+    # Calculate total shipped revenue
+    total_revenue = sum(shipped_revenue.values())
+    lines.append(f"Total shipped revenue: Rs {total_revenue:.2f}")
 
     return lines
 
 
-# Step 6: Print and save the summary report.
-def save_summary(summary):
-    # This prints each line of the summary.
-    for line in summary:
+# Step 4: Print the summary on the screen
+def print_summary(lines):
+    for line in lines:
         print(line)
 
-    # This saves the summary in summary.txt.
-    with open("summary.txt", "w", encoding="utf-8") as file:
-        for line in summary:
+
+# Step 5: Save the summary to summary.txt
+def save_summary(lines, filename="summary.txt"):
+    with open(filename, mode="w", encoding="utf-8") as file:
+        for line in lines:
             file.write(line + "\n")
 
 
-# Step 7: Run the complete program.
+# Step 6: Run the program
 def main():
-    orders = read_orders("orders.csv")
-
-    shipped_revenue, pending_orders, cancelled_count = (
-        calculate_summary(orders)
+    shipped_revenue, pending_orders, cancelled_orders = analyze_orders(
+        "orders.csv"
     )
 
-    summary = create_summary(
+    # Generate the final summary
+    summary_lines = generate_summary(
         shipped_revenue,
         pending_orders,
-        cancelled_count
+        cancelled_orders
     )
 
-    save_summary(summary)
+    # Print and save the same summary
+    print_summary(summary_lines)
+    save_summary(summary_lines)
 
 
-# Step 8: Start the program.
+# Step 7: Start the program when this file is run directly
 if __name__ == "__main__":
     main()
