@@ -1,15 +1,22 @@
 import csv
 
 
-# This function reads orders from the CSV file.
+# Step 1: Read orders from the CSV file.
 def read_orders(filename):
     orders = []
 
-    with open(filename, "r", newline="", encoding="utf-8") as file:
+    with open(filename, "r", newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
 
         for row in reader:
-            orders.append(row)
+            # This converts column names into lowercase and removes extra spaces.
+            order = {
+                key.strip().lower(): value.strip()
+                for key, value in row.items()
+                if key is not None
+            }
+
+            orders.append(order)
 
     return orders
 
